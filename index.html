@@ -168,7 +168,7 @@ html,body { height:100%; overflow:hidden; background:#000; font-family:'Segoe UI
     <div class="panel" data-t="set">
       <label>Mouse sensitivity <input id="sens" type="range" min=".3" max="2.5" step=".1" value="1"></label>
       <label>Mode <select id="mode"><option value="duel">Duel (pick any weapon, first to 5)</option><option value="gun">Gun Game (weapon changes per kill)</option><option value="rng">Mirror RNG (random weapon each round)</option></select></label>
-      <label>Bot difficulty <select id="diff"><option value=".2">Easy</option><option value=".33" selected>Normal</option><option value=".5">Hard</option></select></label>
+      <label>Bot difficulty <select id="diff"><option value=".1">Easy</option><option value=".2" selected>Normal</option><option value=".4">Hard</option></select></label>
       <label>Crosshair colour <input id="xc" type="color" value="#ffffff"></label>
     </div>
     <div id="lobby-hint">Click PLAY then click to lock mouse · Esc to pause</div>
@@ -336,8 +336,8 @@ function wedge(x,z,w,h,d,ry,mk='w'){
   const nr=[]; BABYLON.VertexData.ComputeNormals(pos,m.getIndices(),nr); m.updateVerticesData(BABYLON.VertexBuffer.NormalKind,nr);
   m.position.set(x,h/2,z); m.rotation.y=ry; m.material=M[mk]; m.refreshBoundingInfo(); solid(m); return m; }
 
-/* ── MAP ── */
-const S=100;
+/* ── MAP: small hollow cube, open at the top ── */
+const S=40, WALL_H=18;
 // floor
 const gnd=BABYLON.MeshBuilder.CreateGround('g',{width:S,height:S},scene);
 const gm=new BABYLON.StandardMaterial('gm',scene);
@@ -346,41 +346,34 @@ gm.diffuseTexture.uScale=S/8; gm.diffuseTexture.vScale=S/8;
 gm.specularColor=C3.Black(); gm.emissiveColor=new C3(.055,.055,.07);
 gnd.material=gm; gnd.receiveShadows=true; gnd.checkCollisions=true; gnd.metadata={solid:true};
 
-// island edge lips
-[[0,S/2-1,S,26,2],[0,-S/2+1,S,26,2],[S/2-1,0,2,26,S],[-S/2+1,0,2,26,S]].forEach(([x,z,w,h,d])=>block(x,z,w,h,d,'g'));
+// four tall walls (no ceiling) -> hollow cube open to the sky
+[[0,S/2+1,S+4,WALL_H,2],[0,-S/2-1,S+4,WALL_H,2],[S/2+1,0,2,WALL_H,S],[-S/2-1,0,2,WALL_H,S]].forEach(([x,z,w,h,d])=>block(x,z,w,h,d,'g'));
 
 // centre raised block + 4 ramps
-block(0,0,12,3.2,12,'w');
-wedge(0,-11,5,3.2,8,0); wedge(0,11,5,3.2,8,Math.PI);
-wedge(-11,0,5,3.2,8,Math.PI/2); wedge(11,0,5,3.2,8,-Math.PI/2);
+block(0,0,8,3,8,'w');
+wedge(0,-7.5,4,3,7,0); wedge(0,7.5,4,3,7,Math.PI);
+wedge(-7.5,0,4,3,7,Math.PI/2); wedge(7.5,0,4,3,7,-Math.PI/2);
 
-// corner towers + tarp walls
-[[-20,-20],[20,-20],[-20,20],[20,20]].forEach(([x,z],i)=>{
-  block(x,z,8,5.5,8,i%2?'l':'w');
-  block(x,z,8.6,.6,8.6,'g',5.5);
-  tarp(x+4.5,z,.18,4,7); tarp(x-4.5,z,.18,4,7);
-  wedge(x,z+(z>0?-5.5:5.5),4,2.4,6.5,z>0?0:Math.PI);
+// corner platforms with tarp cover
+[[-14,-14],[14,-14],[-14,14],[14,14]].forEach(([x,z],i)=>{
+  block(x,z,6,3.2,6,i%2?'l':'w');
+  block(x,z,6.5,.4,6.5,'g',3.2);
+  tarp(x+3.4,z,.18,3,5.5); tarp(x-3.4,z,.18,3,5.5);
+  wedge(x,z+(z>0?-4.8:4.8),3.5,2,4.5,z>0?0:Math.PI);
 });
 
-// side walls with tarps
-block(-24,-8,1,12,16,'w'); block(24,8,1,12,16,'w');
-tarp(-23.4,-8,.14,5,9); tarp(23.4,8,.14,5,9);
-
-// cover
-block(0,-22,10,1,1.2,'g'); block(0,22,10,1,1.2,'g');
-block(-9,-9,5,1.2,2,'g'); block(9,9,5,1.2,2,'g');
-block(-14,-14,2,1,1,'org'); block(14,14,2,1,1,'org');
-[[-5,-14,2.2],[5,14,2.2],[-14,8,1.8],[14,-8,1.8],[-18,-2,1.6],[18,2,1.6]].forEach(([x,z,s])=>block(x,z,s,s,s,'l'));
+// low cover
+block(0,-12,6,1,1.2,'g'); block(0,12,6,1,1.2,'g');
+block(-6,-6,3.5,1.2,1.6,'g'); block(6,6,3.5,1.2,1.6,'g');
+block(-10,-3,1.6,1.4,1.6,'org'); block(10,3,1.6,1.4,1.6,'org');
+[[-4,-9,1.8],[4,9,1.8],[-9,6,1.6],[9,-6,1.6]].forEach(([x,z,s])=>block(x,z,s,s,s,'l'));
 
 // spawn pads
-function pad(z,col){ const p=BABYLON.MeshBuilder.CreateCylinder('pad',{diameter:5,height:.07},scene); p.position.set(0,.035,z); const m=new BABYLON.StandardMaterial('pm',scene); m.emissiveColor=new C3(...col); m.disableLighting=true; p.material=m; p.isPickable=false; }
-pad(-36,[.2,.9,1]); pad(36,[1,.3,.7]);
-// outer-ring cover for bigger arena
-[[-36,-30,8,6,8],[36,30,8,6,8],[-36,30,8,6,8],[36,-30,8,6,8],[0,-32,14,3,2],[0,32,14,3,2],[-32,0,2,3,14],[32,0,2,3,14],
- [-30,-14,5,3,2],[30,14,5,3,2],[-30,14,2,3,5],[30,-14,2,3,5],[-42,0,3,8,3],[42,0,3,8,3],[0,-42,3,8,3],[0,42,3,8,3]].forEach(([x,z,w,h,d],i)=>block(x,z,w,h,d,i%2?'l':'w'));
+function pad(z,col){ const p=BABYLON.MeshBuilder.CreateCylinder('pad',{diameter:4,height:.07},scene); p.position.set(0,.035,z); const m=new BABYLON.StandardMaterial('pm',scene); m.emissiveColor=new C3(...col); m.disableLighting=true; p.material=m; p.isPickable=false; }
+pad(-16,[.2,.9,1]); pad(16,[1,.3,.7]);
 
 /* ── CAMERA ── */
-const cam = new BABYLON.FreeCamera('cam', new V3(0,1.7,-24), scene);
+const cam = new BABYLON.FreeCamera('cam', new V3(0,1.7,-16), scene);
 cam.inputs.clear(); cam.inertia=0; cam.minZ=.05; cam.fov=1.2;
 cam.checkCollisions=true; cam.applyGravity=false;
 cam.ellipsoid=new V3(.45,.85,.45);
@@ -446,7 +439,7 @@ bot.setEnabled(false);
 
 /* hero for lobby */
 const heroN=new BABYLON.TransformNode('hero',scene);
-heroN.position.set(0,0,-24);
+heroN.position.set(0,0,-14);
 avatar(heroN,0,.44,false,[.95,.55,.15,.05,30],[.2,.3,.75,.05,20]);
 
 /* ── WEAPONS DATA ── */
@@ -584,8 +577,8 @@ function startRound(){
   st.hp=100;st.bhp=100;st.vy=0;st.botCd=1.2;st.rec=0;st.ads=false;
   st.ammo=GUNS.map(g=>g.mag);st.res=GUNS.map(g=>g.res);
   st.reloading=false;st.rid++;
-  const sp=MP.on?MP.spawn():[(Math.random()-.5)*6,-36,0]; cam.position.set(sp[0],1.71,sp[1]);yaw=sp[2];pitch=0;
-  bot.position.set((Math.random()-.5)*6,1,36); st.nades=2; modeApply();
+  const sp=MP.on?MP.spawn():[(Math.random()-.5)*6,-16,0]; cam.position.set(sp[0],1.71,sp[1]);yaw=sp[2];pitch=0;
+  bot.position.set((Math.random()-.5)*6,1,16); st.nades=2; modeApply();
   st.roundActive=false;startTimer();hud();
   banner('GET READY',1000);
   setTimeout(()=>{st.roundActive=true;banner('FIGHT!',700);},1200);
@@ -643,7 +636,7 @@ window.addEventListener('resize',()=>engine.resize());
 /* ── EXTRAS ── */
 let SENS=1;
 const msg=t=>$('mp-msg').textContent=t;
-const SP=[[0,-40,0],[0,40,Math.PI],[-40,0,Math.PI/2],[40,0,-Math.PI/2]];
+const SP=[[0,-16,0],[0,16,Math.PI],[-16,0,Math.PI/2],[16,0,-Math.PI/2]];
 const PCOL=[[.55,.3,.95],[.95,.3,.3],[.2,.8,.4],[.95,.8,.1]], PHEX=['#8c4dff','#f24d4d','#33cc66','#f2cc1a'];
 const MP={on:false,pid:0,side:0,peer:null,hostConn:null,conns:[],rem:new Map(),scores:{},dead:false,inv:0,acc:0,bt:0,
   get remotes(){ return [...this.rem.values()]; },
@@ -747,7 +740,7 @@ function grenade(){ if(!(st.nades>0)){st.cd=.3;return;} st.nades--; st.cd=3; sfx
     setTimeout(()=>b.dispose(),160); },1100); }
 
 /* ── UPGRADES: weapons, modes, career, shop, pads ── */
-let MODE='duel',LOCK=false,BOTAIM=.33,jumpN=0;
+let MODE='duel',LOCK=false,BOTAIM=.2,jumpN=0;
 GUNS.push(
   {name:'Revolver',mag:6,res:36,dmg:42,head:2,delay:.45,reload:1.5,auto:false,pellets:1,hip:.03,ads:.004,recoil:.035,zoom:.9},
   {name:'Energy Pistols',mag:999,res:0,inf:true,dmg:9,head:1.8,delay:.13,reload:0,auto:true,pellets:1,hip:.025,ads:.01,recoil:.004,zoom:1.0});
@@ -856,7 +849,7 @@ function applyMap(){
   const m=MB[INV.map]||ML[0], hue=mapHue(m), dark=mapDark(m), plain=m.id==='arena';
   const sky=plain?[.84,.88,.96]:hsv(hue,dark?.5:.28,dark?.28:.97);
   scene.clearColor=new C4(sky[0],sky[1],sky[2],1); scene.fogColor=new C3(sky[0],sky[1],sky[2]);
-  scene.fogDensity=(m.group==='Big'?.0028:.004)*(dark?1.8:1);
+  scene.fogDensity=(m.group==='Big'?.0016:.0022)*(dark?1.8:1);
   const t=plain?[1,1,1]:hsv(hue,dark?.35:.22,dark?.6:1);
   [M.w,M.g,M.l,gm].forEach(x=>{ x.diffuseColor=new C3(t[0],t[1],t[2]); });
   const lv=plain?1:dark?.25:1, ec=plain?[0,0,0]:hsv(hue,.8,dark?.12:.22);
@@ -945,7 +938,7 @@ function renderPanels(){
   renderCrates(); }
 
 /* jump pads + double jump */
-const PADS=[[6,-17],[-6,17],[-17,10],[17,-10]];
+const PADS=[[7,-15],[-7,15],[-15,7],[15,-7]];
 PADS.forEach(([x,z])=>{ const q=BABYLON.MeshBuilder.CreateCylinder('jp',{diameter:2.2,height:.1},scene); q.position.set(x,.06,z);
   const m=mkPlain(0,.9,1,0,1); m.emissiveColor=new C3(0,.8,1); m.disableLighting=true; q.material=m; q.isPickable=false; });
 function feat(dt){
@@ -965,8 +958,8 @@ scene.onBeforeRenderObservable.add(()=>{
   if(!st.playing){
     cam.cameraDirection.set(0,0,0); mt+=dt; cam.fov=.95;
     const a=Math.sin(mt*.35)*.8+.5;
-    cam.position.set(Math.sin(a)*4.2-1,2.4+Math.sin(mt*.5)*.15,-24+Math.cos(a)*4.2);
-    cam.setTarget(new V3(-1.2,2,-24));
+    cam.position.set(Math.sin(a)*4.2-1,2.4+Math.sin(mt*.5)*.15,-14+Math.cos(a)*4.2);
+    cam.setTarget(new V3(-1.2,2,-14));
     heroN.position.y=Math.sin(mt*2)*.04;
     VM.forEach(g=>g.setEnabled(false));
     return;
@@ -1015,9 +1008,9 @@ scene.onBeforeRenderObservable.add(()=>{
     const side=new V3(n.z,0,-n.x).scale(st.strafeDir);
     const eyeP=bot.position.add(new V3(0,1.1,0));
     const los=hasLOS(eyeP,cam.position);
-    let fwd=0; if(!los)fwd=1;else if(dist>14)fwd=1;else if(dist<8)fwd=-1;
+    let fwd=0; if(!los)fwd=1;else if(dist>10)fwd=1;else if(dist<5)fwd=-1;
     const mv=n.scale(fwd).add(side.scale(los?1:.5));
-    if(mv.lengthSquared()>0)mv.normalize(); mv.scaleInPlace(5.2*dt);
+    if(mv.lengthSquared()>0)mv.normalize(); mv.scaleInPlace(4.2*dt);
     const bxp=bot.position.x,bzp=bot.position.z;
     bot.moveWithCollisions(mv);
     if(Math.hypot(bot.position.x-bxp,bot.position.z-bzp)<mv.length()*.3){st.botStuck+=dt;if(st.botStuck>.25){st.strafeDir*=-1;st.strafeT=.8;st.botStuck=0;}}else st.botStuck=0;
@@ -1026,12 +1019,12 @@ scene.onBeforeRenderObservable.add(()=>{
     if(bgr.hit)bot.position.y+=(bgr.pickedPoint.y+1-bot.position.y)*Math.min(1,dt*12);
     st.botCd-=dt;
     if(st.botCd<=0&&los&&dist<60){
-      st.botCd=.55*(.7+Math.random()*.6);
+      st.botCd=.8*(.7+Math.random()*.6);
       const hit=Math.random()<BOTAIM;
       const aim=cam.position.add(hit?V3.Zero():new V3((Math.random()-.5)*3,(Math.random()-.5)*2,(Math.random()-.5)*3));
       tracer(eyeP,aim,new C3(1,.3,.3));
       sfx(200,70,.07,'square',.04);
-      if(hit){st.hp-=10;hurtFl();sfx(120,60,.15,'sawtooth',.1);hud();if(st.hp<=0){st.hp=0;hud();kf('BOT → YOU  eliminated');elimMsg('Eliminated by <b>BOT</b>');endRound(false);}}
+      if(hit){st.hp-=7;hurtFl();sfx(120,60,.15,'sawtooth',.1);hud();if(st.hp<=0){st.hp=0;hud();kf('BOT → YOU  eliminated');elimMsg('Eliminated by <b>BOT</b>');endRound(false);}}
     }
   }
 });
