@@ -391,7 +391,7 @@ function nArch(cx,cz,ry,span=10,h=9){
 nArch(8,-8,0); nArch(-8,-8,Math.PI/2); nArch(-8,8,0); nArch(8,8,Math.PI/2);
 
 // tall towers (cover and landmarks)
-[[-17.5,5],[17.5,-5]].forEach(([x,z],i)=>{ block(x,z,5,17,5,i?'l':'w'); block(x,z,5.5,.5,5.5,'g',17); });
+[[-17.5,5],[17.5,-5]].forEach(([x,z],i)=>{ block(x,z,5,10,5,i?'l':'w'); block(x,z,5.5,.5,5.5,'g',10); });
 
 /* ── CAMERA ── */
 const cam = new BABYLON.FreeCamera('cam', new V3(0,1.7,-16), scene);
@@ -959,7 +959,7 @@ function renderPanels(){
   renderCrates(); }
 
 /* jump pads + double jump */
-const PADS=[[8,-12],[-12,-8],[-8,12],[12,8]];
+const PADS=[[8,-12],[-12,-8],[-8,12],[12,8],[13.5,-5],[-13.5,5]];
 PADS.forEach(([x,z])=>{ const q=BABYLON.MeshBuilder.CreateCylinder('jp',{diameter:2.2,height:.1},scene); q.position.set(x,.06,z);
   const m=mkPlain(0,.9,1,0,1); m.emissiveColor=new C3(0,.8,1); m.disableLighting=true; q.material=m; q.isPickable=false; });
 function feat(dt){
